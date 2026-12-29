@@ -1,7 +1,7 @@
 <div align="center">
   <img src="recursos/robot.png" width="180" alt="Robot de TranslateScreen">
   <h1>TranslateScreen</h1>
-  <p>Marca cualquier texto en tu pantalla y léelo en español, justo donde estaba.<br>
+  <p>Marca cualquier texto en tu pantalla y léelo en tu idioma, justo donde estaba.<br>
   Gratis y de código abierto, para Windows 10 y 11.</p>
   <p><a href="https://github.com/Kronoku/TranslateScreen/releases/latest"><b>Descargar</b></a> ·
   <a href="docs/INSTALACION.md">Instalación</a> ·
@@ -16,10 +16,11 @@ Sirve para juegos, imágenes, videos en pausa, programas sin traducción: cualqu
 2. Arrastra el mouse sobre el texto.
 3. La traducción aparece encima. Marca otra área, o pulsa **Esc** para salir.
 
-## Elige cómo activarlo
+## Configuración
 
 <img src="docs/img/configuracion.png" width="550" alt="Ventana de configuración">
 
+- **Idiomas:** detecta solo el idioma del texto y traduce a más de 100. Al instalarlo traduce a inglés; cámbialo en **Traducir a**.
 - **Teclas:** cualquier combinación con Ctrl, Alt, Shift o Win, o una tecla F sola.
 - **Mouse:** botón central, botones laterales o rueda hacia los lados.
 - **Sin atajo:** solo desde el robot junto al reloj.
@@ -44,7 +45,8 @@ Más detalle en [PRIVACIDAD.md](docs/PRIVACIDAD.md).
 
 ## Limitaciones
 
-- Traduce de **inglés a español**. Otros idiomas se pueden poner [a mano](docs/GUIA_DE_USO.md#cambiar-los-idiomas).
+- Solo lee los idiomas que tu Windows tenga instalados. [Agregar más](docs/GUIA_DE_USO.md#idiomas) toma unos minutos.
+- No detecta bien el vietnamita, porque Windows no puede leerlo. Sí traduce **a** vietnamita.
 - Necesita internet.
 - Usa un acceso gratuito y no oficial de Google Translate, que podría limitarse o dejar de funcionar.
 - No está afiliado a Google, Microsoft ni Logitech.

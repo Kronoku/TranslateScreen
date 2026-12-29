@@ -9,24 +9,43 @@ from urllib.request import Request, urlopen
 
 from PIL import Image, ImageGrab, ImageStat, ImageTk
 
+import idiomas
+
 CELESTE = "#03adfc"
 abierta = False
+ultimo_lector = None
 
 
-def leer_texto(img, idioma):
+def leer_con(img, etiqueta):
     import winocr
-    try:
-        return winocr.recognize_pil_sync(img, idioma)["lines"]
-    except AssertionError:
-        raise ValueError(f"A Windows le falta el lector de texto (OCR) del idioma «{idioma}».\n\n"
-                         "En la guía de instalación está cómo agregarlo.") from None
+    return winocr.recognize_pil_sync(img, etiqueta)["lines"]
 
 
-def bloques(img, idioma):
+def leer_texto(img):
+    """Lee con todos los idiomas instalados en Windows y se queda con la lectura que tenga más sentido."""
+    global ultimo_lector
+    lecturas, error = {}, None
+    for etiqueta in idiomas.lectores():
+        try:
+            lecturas[etiqueta] = leer_con(img, etiqueta)
+        except Exception as err:  # si un lector falla, los demás todavía sirven
+            error = err
+    if not lecturas:
+        raise ValueError("Windows no tiene ningún lector de texto (OCR) disponible.\n\n"
+                         "Agrega uno en Configuración > Agregar idioma." + (f"\n\nDetalle: {error}" if error else ""))
+    mejor = idiomas.elegir({e: "\n".join(ln["text"] for ln in lineas) for e, lineas in lecturas.items()},
+                           ultimo_lector)
+    if mejor is None:
+        return []
+    ultimo_lector = mejor
+    return lecturas[mejor]
+
+
+def bloques(img):
     """OCR y agrupado de líneas contiguas en párrafos: [texto, x1, y1, x2, y2, alto]."""
     grande = img.resize((img.width * 2, img.height * 2), Image.LANCZOS)
     lineas = []
-    for ln in leer_texto(grande, idioma):
+    for ln in leer_texto(grande):
         r = [w["bounding_rect"] for w in ln["words"]]
         lineas.append([ln["text"],
                        min(p["x"] for p in r) / 2, min(p["y"] for p in r) / 2,
@@ -36,12 +55,14 @@ def bloques(img, idioma):
     for t, x1, y1, x2, y2 in sorted(lineas, key=lambda l: l[2]):
         h = y2 - y1
         for b in res:
-            if -0.5 * h < y1 - b[4] < 0.7 * h and abs(x1 - b[1]) < 2 * h and 0.6 < h / b[5] < 1.6:
+            if -0.5 * h < y1 - b[4] < 0.7 * h and min(abs(x1 - b[1]), abs(x2 - b[3])) < 2 * h and 0.6 < h / b[5] < 1.6:
                 b[0] += " " + t
                 b[1], b[3], b[4] = min(b[1], x1), max(b[3], x2), y2
                 break
         else:
             res.append([t, x1, y1, x2, y2, h])
+    for b in res:
+        b[0] = idiomas.limpiar(b[0])
     return res
 
 
@@ -117,16 +138,19 @@ def capturar(root, ajustes):
         c.config(cursor="crosshair")
 
     def mostrar(area, x1, y1):
-        encontrados = bloques(area, ajustes["idioma_ocr"])
+        encontrados = bloques(area)
         if not encontrados:
-            raise ValueError("No se detectó texto en esa área.")
+            raise ValueError("No se detectó texto en esa área.\n\nSi sí hay texto, puede que a Windows le falte ese "
+                             "idioma: mira Configuración > Agregar idioma.")
+        derecha = ajustes["idioma_destino"] in idiomas.DERECHA_A_IZQUIERDA
         traducciones = traducir([b[0] for b in encontrados], ajustes["idioma_destino"])
         for (_, bx1, by1, bx2, by2, h), trad in zip(encontrados, traducciones):
             muestra = area.crop((int(bx1), int(by1), int(bx2) + 1, int(by2) + 1))
             fondo = tuple(int(v) for v in ImageStat.Stat(muestra).median)
             letra = "black" if sum(fondo) > 380 else "white"
             tam = max(int(h), 11)
-            item = c.create_text(x1 + bx1, y1 + by1, text=trad, anchor="nw", fill=letra,
+            item = c.create_text(x1 + (bx2 if derecha else bx1), y1 + by1, text=trad, fill=letra,
+                                 anchor="ne" if derecha else "nw", justify="right" if derecha else "left",
                                  width=bx2 - bx1 + 8, font=("Segoe UI", -tam), tags="trad")
             while tam > 11 and c.bbox(item)[3] - c.bbox(item)[1] > by2 - by1 + 6:
                 tam -= 1

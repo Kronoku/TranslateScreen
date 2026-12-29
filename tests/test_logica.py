@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import ajustes
 import atajos
+import idiomas
 
 
 def tecla(codigo, *mods):
@@ -61,16 +62,50 @@ class Ajustes(unittest.TestCase):
         ajustes.ARCHIVO = Path(carpeta.name) / "sub" / "config.json"
 
     def test_ida_y_vuelta(self):
-        nuevos = {**ajustes.PREDETERMINADOS, "atajo_activo": False, "atajo": tecla(0x70)}
+        nuevos = {**ajustes.PREDETERMINADOS, "atajo_activo": False, "atajo": tecla(0x70), "idioma_destino": "ja"}
         ajustes.guardar(nuevos)
         self.assertEqual(ajustes.cargar(), nuevos)
 
     def test_archivo_ausente_o_danado(self):
         self.assertEqual(ajustes.cargar(), ajustes.PREDETERMINADOS)
         ajustes.ARCHIVO.parent.mkdir()
-        for texto in ("{roto", "[]", json.dumps({"atajo": {"tipo": "tecla"}, "atajo_activo": "no"})):
+        for texto in ("{roto", "[]", json.dumps({"atajo": {"tipo": "tecla"}, "atajo_activo": "no", "idioma_destino": "xx"})):
             ajustes.ARCHIVO.write_text(texto, encoding="utf-8")
             self.assertEqual(ajustes.cargar(), ajustes.PREDETERMINADOS)
+
+
+class Idiomas(unittest.TestCase):
+    def test_etiquetas_de_windows(self):
+        for etiqueta, codigo in (("es-MX", "es"), ("zh-Hans-CN", "zh-CN"), ("zh-Hant-TW", "zh-TW"), ("nb-NO", "no")):
+            self.assertEqual(idiomas.base(etiqueta), codigo)
+        self.assertEqual(idiomas.nombres(["es-ES", "es-MX", "en-US"]), ["Español", "Inglés"])
+
+    def test_destinos(self):
+        lista = idiomas.lista_destinos()
+        self.assertEqual(sorted(lista), sorted(idiomas.DESTINOS))
+        self.assertEqual(lista[:2], ["es", "en"])
+
+    def test_elegir(self):
+        # lecturas reales de un mismo texto con lectores distintos
+        casos = {
+            "ja": {"en-US": "KLUBDNGS", "zh-Hans-CN": "坏已好从已", "ja": "は じ め か ら"},
+            "ru": {"en-US": "Y Bac HeQocTaTOUHO 3o/10Ta.", "ru": "У вас недостаточно золота."},
+            "en-US": {"ru": "Мем/ бате", "en-US": "New Game", "ja": "New Game"},
+            "ko": {"en-US": "A AI", "ko": "새 게임", "zh-Hans-CN": "州才名"},
+            "es-MX": {"en-US": "La maquina despierta y mira hacia el cielo.",
+                      "es-MX": "La máquina despierta y mira hacia el cielo."},
+        }
+        for esperado, lecturas in casos.items():
+            self.assertEqual(idiomas.elegir(lecturas), esperado)
+        self.assertIsNone(idiomas.elegir({"en-US": "", "ja": " ."}))
+
+    def test_palabra_ambigua_usa_el_idioma_anterior(self):
+        lecturas = {"en-US": "Bbixod,", "ru": "Выход"}
+        self.assertEqual(idiomas.elegir(lecturas, "ru"), "ru")
+
+    def test_limpiar(self):
+        self.assertEqual(idiomas.limpiar("こ ん に ち は 世 界 HP 10"), "こんにちは世界 HP 10")
+        self.assertEqual(idiomas.limpiar("새 게임 New Game"), "새 게임 New Game")
 
 
 if __name__ == "__main__":

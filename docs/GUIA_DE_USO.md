@@ -7,7 +7,7 @@ Está en la flechita **^**. Haz clic en él, con cualquiera de los dos botones:
 | Opción | Qué hace |
 |---|---|
 | **Activar** | Empieza a traducir |
-| **Configuración** | Cambia o desactiva el atajo |
+| **Configuración** | Cambia el idioma y el atajo |
 | **Cerrar** | Finaliza el programa |
 
 ## Traducir
@@ -59,18 +59,29 @@ o ponles las funciones de mouse **Atrás** y **Adelante** para que Windows los v
 Con otras marcas es igual, desde su propio programa. Si ya cambiaste un botón lateral en G HUB, TranslateScreen recibirá
 lo que G HUB envíe y no el botón original.
 
-## Cambiar los idiomas
+## Idiomas
 
-Por ahora se hace a mano:
+**Traducir a:** elige el idioma en **Configuración** y pulsa **Guardar**. Los más usados están al principio. También puedes
+escribir las primeras letras, por ejemplo `por` para Portugués.
 
-1. Cierra TranslateScreen desde el robot.
-2. Pulsa **Win + R**, escribe `%APPDATA%\TranslateScreen\config.json` y ábrelo con el Bloc de notas.
-3. Cambia estos valores, guarda y vuelve a abrir el programa:
-   - `idioma_ocr`: idioma del texto en pantalla, por ejemplo `en`, `ja`, `fr` o `zh-Hans`.
-   - `idioma_destino`: idioma de la traducción, por ejemplo `es` o `pt`.
+**Traducir de:** se detecta solo, entre los idiomas que tu Windows puede leer. Configuración muestra cuáles son.
 
-Cada `idioma_ocr` necesita [su lector instalado en Windows](INSTALACION.md#si-dice-que-falta-el-lector-de-texto-ocr).
-Para japonés, cambia `en-US` por `ja-JP` en ese comando.
+### Agregar un idioma para leer
+
+Si vas a leer japonés, ruso u otro idioma que no aparece en esa lista:
+
+1. En **Configuración**, pulsa **Agregar idioma** y elígelo.
+2. Acepta el permiso de administrador. Se abre una ventana que lo descarga de Windows.
+3. Cuando diga «Listo», ciérrala, cierra TranslateScreen y vuelve a abrirlo.
+
+Agrega solo los que uses: con menos idiomas, la detección es más rápida y acierta más.
+
+### Si detecta mal
+
+Pasa sobre todo con palabras sueltas. Marca una frase completa. Después de leer una frase, el programa da preferencia a ese
+idioma en las palabras sueltas que siguen.
+
+Windows no puede leer vietnamita. Sí puedes traducir a ese idioma.
 
 ## Problemas comunes
 
@@ -81,6 +92,6 @@ reciban el atajo. Actívalo desde el robot o abre TranslateScreen también como 
 
 **La captura de un juego sale negra.** Pon el juego en modo ventana o ventana sin bordes.
 
-**No detecta el texto.** Marca un área más ajustada. Las letras muy decoradas o pequeñas son difíciles de leer.
+**No detecta el texto.** Revisa que tu Windows [pueda leer ese idioma](#agregar-un-idioma-para-leer) y marca un área más ajustada. Las letras muy decoradas o pequeñas son difíciles de leer.
 
 **Dice que no se pudo traducir.** Revisa tu conexión. Si funciona, puede que Google esté limitando las consultas: espera unos minutos.

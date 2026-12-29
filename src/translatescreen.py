@@ -10,6 +10,7 @@ from tkinter import messagebox
 
 import ajustes as archivo_ajustes
 import atajos
+import idiomas
 
 NOMBRE = "TranslateScreen"
 RECURSOS = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "recursos"
@@ -126,6 +127,10 @@ def comprobar():
         from PIL import Image
         Image.open(RECURSOS / "robot-bandeja.png").load()
         tk.Tk().destroy()
+        try:
+            idiomas.consultar_lectores()
+        except OSError:
+            pass  # este Windows no trae OCR; lo que se revisa es que el programa sepa preguntar
         escuchador = atajos.Escuchador(lambda *_: None)
         escuchador.start()
         return 0 if escuchador.capturar_mouse(True) and escuchador.aplicar(None) else 2

@@ -4,14 +4,14 @@ import os
 from pathlib import Path
 
 import atajos
+import idiomas
 
 ARCHIVO = Path(os.environ.get("APPDATA", Path.home())) / "TranslateScreen" / "config.json"
 
 PREDETERMINADOS = {
     "atajo_activo": True,
     "atajo": {"tipo": "tecla", "mods": ["ctrl", "alt"], "codigo": 0x6D},  # Ctrl+Alt+menos numérico
-    "idioma_ocr": "en",       # idioma del texto en pantalla (ej. "ja", "zh-Hans")
-    "idioma_destino": "es",
+    "idioma_destino": "en",  # el de origen se detecta solo
 }
 
 
@@ -28,9 +28,9 @@ def cargar():
         ajustes["atajo_activo"] = leido["atajo_activo"]
     if atajos.problema(leido.get("atajo")) is None:
         ajustes["atajo"] = leido["atajo"]
-    for clave in ("idioma_ocr", "idioma_destino"):
-        if isinstance(leido.get(clave), str) and leido[clave]:
-            ajustes[clave] = leido[clave]
+    destino = leido.get("idioma_destino")
+    if isinstance(destino, str) and destino in idiomas.DESTINOS:
+        ajustes["idioma_destino"] = destino
     return ajustes
 
 

@@ -33,6 +33,6 @@ Para quien mantiene el repositorio. GitHub compila el programa gratis en los rep
 
 3. Al terminar la compilación, el instalador y el `.exe` aparecen solos en **Releases**.
 
-Para la siguiente versión usa otro número, por ejemplo `v1.0.1`.
+Para la siguiente versión usa otro número, por ejemplo `v1.1.0`.
 
 Si la compilación falla, ábrela en **Actions** y mira el paso con la ✕ roja.

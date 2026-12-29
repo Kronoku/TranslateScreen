@@ -1,7 +1,9 @@
 """Ventana de Configuración."""
 import tkinter as tk
+from tkinter import ttk
 
 import atajos
+import idiomas
 
 FONDO, PANEL, TEXTO, GRIS = "#0b0b0d", "#1a1a1e", "#f2efe6", "#a5a29a"
 NARANJA, CELESTE = "#fc5e03", "#03adfc"
@@ -28,6 +30,9 @@ class Configuracion:
         if imagen:
             v.iconphoto(False, imagen)
 
+        self.crear_idiomas(v)
+        tk.Frame(v, bg="#34343a", height=1).pack(fill="x", pady=20)
+
         self.activo = tk.BooleanVar(v, ajustes["atajo_activo"])
         tk.Checkbutton(v, text="Activar con teclas o botón del mouse", variable=self.activo,
                        command=self.refrescar, bg=FONDO, fg=TEXTO, selectcolor=PANEL,
@@ -52,11 +57,115 @@ class Configuracion:
         self.boton(pie, "Cancelar", self.cerrar, FONDO, GRIS).pack(side="right", padx=8)
 
         v.bind("<KeyPress>", self.al_teclear)
+        v.bind("<FocusIn>", lambda e: e.widget is v and self.mostrar_lectores())
         self.refrescar()
         v.update_idletasks()
         v.geometry(f"+{(v.winfo_screenwidth() - v.winfo_reqwidth()) // 2}"
                    f"+{(v.winfo_screenheight() - v.winfo_reqheight()) // 3}")
         self.mostrar()
+
+    def crear_idiomas(self, v):
+        estilo = ttk.Style(v)
+        estilo.theme_use("clam")  # el tema de Windows no deja cambiar los colores
+        estilo.configure("Oscuro.TCombobox", fieldbackground=PANEL, background=PANEL, foreground=TEXTO,
+                         arrowcolor=TEXTO, bordercolor="#34343a", lightcolor=PANEL, darkcolor=PANEL, padding=8, arrowsize=18)
+        estilo.map("Oscuro.TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("readonly", TEXTO)],
+                   selectbackground=[("readonly", PANEL)], selectforeground=[("readonly", TEXTO)],
+                   bordercolor=[("focus", CELESTE)])
+        for opcion, valor in (("background", PANEL), ("foreground", TEXTO), ("selectBackground", CELESTE),
+                              ("selectForeground", "#000000"), ("font", f"{{{FUENTE}}} 11")):
+            v.option_add(f"*TCombobox*Listbox.{opcion}", valor)
+
+        tabla = tk.Frame(v, bg=FONDO)
+        tabla.pack(fill="x")
+        tabla.columnconfigure(1, weight=1)
+        for fila, texto in enumerate(("Traducir de", "Traducir a")):
+            tk.Label(tabla, text=texto, bg=FONDO, fg=TEXTO, font=(FUENTE, 11, "bold")).grid(
+                row=fila, column=0, sticky="w", padx=(0, 18), pady=6)
+        tk.Label(tabla, text="Detectar automáticamente", bg=FONDO, fg=TEXTO, font=(FUENTE, 11)).grid(
+            row=0, column=1, sticky="w")
+
+        self.codigos = idiomas.lista_destinos()
+        self.destino = ttk.Combobox(tabla, state="readonly", style="Oscuro.TCombobox", font=(FUENTE, 11), height=14,
+                                    values=[idiomas.DESTINOS[c] for c in self.codigos])
+        self.destino.current(self.codigos.index(self.ajustes["idioma_destino"]))
+        self.destino.grid(row=1, column=1, sticky="ew", pady=6)
+        self.destino.bind("<<ComboboxSelected>>", lambda e: self.destino.selection_clear())
+        self.buscado = ""
+        self.fin_busqueda = None
+        # escribir "por" salta a Portugués, con la lista abierta o cerrada
+        self.destino.bind("<KeyPress>", lambda e: self.buscar(e, None))
+        lista = v.tk.call("ttk::combobox::PopdownWindow", self.destino) + ".f.l"
+        v.tk.call("bind", lista, "<KeyPress>", (v.register(self.buscar_en_lista), "%A", lista))
+
+        fila = tk.Frame(v, bg=FONDO)
+        fila.pack(fill="x", pady=(8, 0))
+        self.agregar = self.boton(fila, "Agregar idioma", self.menu_lectores, PANEL, TEXTO)
+        self.agregar.pack(side="right", anchor="n")
+        self.lee = tk.Label(fila, bg=FONDO, fg=GRIS, font=(FUENTE, 10), justify="left", anchor="nw",
+                            wraplength=330, height=3)
+        self.lee.pack(side="left", fill="x", expand=True)
+        self.descargando = None
+        self.mostrar_lectores()
+
+    def mostrar_lectores(self):
+        self.instalados = idiomas.lectores()
+        if self.descargando and self.descargando not in map(idiomas.base, self.instalados):
+            return  # que no se borre el aviso de la descarga
+        self.descargando = None
+        leidos = ", ".join(idiomas.nombres(self.instalados)) or "ninguno todavía"
+        self.lee.config(text=f"Idiomas que esta PC puede leer: {leidos}.", fg=GRIS)
+
+    def menu_lectores(self):
+        """Idiomas cuyo lector se puede descargar de Windows."""
+        tiene = {idiomas.base(e) for e in self.instalados}
+        menu = tk.Menu(self.win, tearoff=0, bg=PANEL, fg=TEXTO, activebackground=CELESTE,
+                       activeforeground="#000000", font=(FUENTE, 10))
+        for codigo in idiomas.LECTORES:
+            if codigo not in tiene:
+                menu.add_command(label=idiomas.DESTINOS[codigo], command=lambda c=codigo: self.instalar(c))
+        if menu.index("end") is None:
+            menu.add_command(label="Ya están todos", state="disabled")
+        menu.tk_popup(self.agregar.winfo_rootx(), self.agregar.winfo_rooty() + self.agregar.winfo_height())
+
+    def instalar(self, codigo):
+        if idiomas.instalar_lector(codigo):
+            self.descargando = codigo
+            texto = (f"Descargando {idiomas.DESTINOS[codigo]} en la otra ventana. Al terminar, "
+                     "cierra y vuelve a abrir TranslateScreen.")
+        else:
+            texto = "No se agregó: Windows necesita permiso de administrador para descargarlo."
+        self.lee.config(text=texto, fg=NARANJA)
+
+    def buscar(self, e, _):
+        if not self.escuchando and e.char and e.char.isprintable():
+            indice = self.indice_buscado(e.char)
+            if indice is not None:
+                self.destino.current(indice)
+
+    def buscar_en_lista(self, letra, lista):
+        if letra and letra.isprintable():
+            indice = self.indice_buscado(letra)
+            if indice is not None:
+                tcl = self.win.tk.call
+                tcl(lista, "selection", "clear", 0, "end")
+                tcl(lista, "selection", "set", indice)
+                tcl(lista, "activate", indice)
+                tcl(lista, "see", indice)
+
+    def indice_buscado(self, letra):
+        if self.fin_busqueda:
+            self.win.after_cancel(self.fin_busqueda)
+        self.fin_busqueda = self.win.after(1000, self.olvidar_busqueda)
+        self.buscado += idiomas.sin_acentos(letra)
+        for i, codigo in enumerate(self.codigos):
+            if idiomas.sin_acentos(idiomas.DESTINOS[codigo]).startswith(self.buscado):
+                return i
+        return None
+
+    def olvidar_busqueda(self):
+        self.fin_busqueda = None
+        self.buscado = ""
 
     @staticmethod
     def boton(padre, texto, accion, fondo, letra):
@@ -145,14 +254,16 @@ class Configuracion:
             self.refrescar("Windows u otro programa ya usa esa combinación. Elige otra.")
             return
         try:
-            self.al_guardar({**self.ajustes, "atajo_activo": activo, "atajo": self.atajo})
+            self.al_guardar({**self.ajustes, "atajo_activo": activo, "atajo": self.atajo,
+                             "idioma_destino": self.codigos[self.destino.current()]})
         except OSError as err:
             self.refrescar(f"No se pudo guardar la configuración: {err}")
             return
         self.cerrar()
 
     def cerrar(self):
-        if self.espera:
-            self.win.after_cancel(self.espera)
+        for pendiente in (self.espera, self.fin_busqueda):
+            if pendiente:
+                self.win.after_cancel(pendiente)
         self.win.destroy()
         self.al_cerrar()

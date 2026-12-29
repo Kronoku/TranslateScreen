@@ -33,6 +33,7 @@ La segunda simula teclas y botones reales. Cierra TranslateScreen antes de ejecu
 | `src/atajos.py` | Atajos de teclado y mouse |
 | `src/ventana.py` | Ventana de Configuración |
 | `src/captura.py` | Captura, lectura del texto y traducción |
+| `src/idiomas.py` | Lista de idiomas y detección automática |
 | `src/ajustes.py` | Leer y guardar la configuración |
 | `instalador/` | Instalador (Inno Setup) |
 | `.github/workflows/` | Compilación automática |
