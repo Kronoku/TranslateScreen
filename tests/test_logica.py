@@ -62,14 +62,14 @@ class Ajustes(unittest.TestCase):
         ajustes.ARCHIVO = Path(carpeta.name) / "sub" / "config.json"
 
     def test_ida_y_vuelta(self):
-        nuevos = {**ajustes.PREDETERMINADOS, "atajo_activo": False, "atajo": tecla(0x70), "idioma_destino": "ja"}
+        nuevos = {**ajustes.PREDETERMINADOS, "atajo_activo": False, "atajo": tecla(0x70), "idioma_origen": "ru", "idioma_destino": "ja"}
         ajustes.guardar(nuevos)
         self.assertEqual(ajustes.cargar(), nuevos)
 
     def test_archivo_ausente_o_danado(self):
         self.assertEqual(ajustes.cargar(), ajustes.PREDETERMINADOS)
         ajustes.ARCHIVO.parent.mkdir()
-        for texto in ("{roto", "[]", json.dumps({"atajo": {"tipo": "tecla"}, "atajo_activo": "no", "idioma_destino": "xx"})):
+        for texto in ("{roto", "[]", json.dumps({"atajo": {"tipo": "tecla"}, "atajo_activo": "no", "idioma_destino": "xx", "idioma_origen": []})):
             ajustes.ARCHIVO.write_text(texto, encoding="utf-8")
             self.assertEqual(ajustes.cargar(), ajustes.PREDETERMINADOS)
 

@@ -20,7 +20,7 @@ Sirve para juegos, imágenes, videos en pausa, programas sin traducción: cualqu
 
 <img src="docs/img/configuracion.png" width="550" alt="Ventana de configuración">
 
-- **Idiomas:** detecta solo el idioma del texto y traduce a más de 100. Al instalarlo traduce a inglés; cámbialo en **Traducir a**.
+- **Idiomas:** detecta solo el idioma del texto, o lo eliges tú, y traduce a más de 100. Al instalarlo traduce a inglés; cámbialo en **Traducir a**.
 - **Teclas:** cualquier combinación con Ctrl, Alt, Shift o Win, o una tecla F sola.
 - **Mouse:** botón central, botones laterales o rueda hacia los lados.
 - **Sin atajo:** solo desde el robot junto al reloj.

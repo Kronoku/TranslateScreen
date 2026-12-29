@@ -82,8 +82,10 @@ class Configuracion:
         for fila, texto in enumerate(("Traducir de", "Traducir a")):
             tk.Label(tabla, text=texto, bg=FONDO, fg=TEXTO, font=(FUENTE, 11, "bold")).grid(
                 row=fila, column=0, sticky="w", padx=(0, 18), pady=6)
-        tk.Label(tabla, text="Detectar automáticamente", bg=FONDO, fg=TEXTO, font=(FUENTE, 11)).grid(
-            row=0, column=1, sticky="w")
+        self.origen = ttk.Combobox(tabla, state="readonly", style="Oscuro.TCombobox", font=(FUENTE, 11), height=14)
+        self.origen.grid(row=0, column=1, sticky="ew", pady=6)
+        self.origen.bind("<<ComboboxSelected>>", self.elegir_origen)
+        self.origen_elegido = self.ajustes["idioma_origen"]
 
         self.codigos = idiomas.lista_destinos()
         self.destino = ttk.Combobox(tabla, state="readonly", style="Oscuro.TCombobox", font=(FUENTE, 11), height=14,
@@ -110,11 +112,26 @@ class Configuracion:
 
     def mostrar_lectores(self):
         self.instalados = idiomas.lectores()
+        self.mostrar_origenes()
         if self.descargando and self.descargando not in map(idiomas.base, self.instalados):
             return  # que no se borre el aviso de la descarga
         self.descargando = None
         leidos = ", ".join(idiomas.nombres(self.instalados)) or "ninguno todavía"
         self.lee.config(text=f"Idiomas que esta PC puede leer: {leidos}.", fg=GRIS)
+
+    def mostrar_origenes(self):
+        """Solo los idiomas que Windows puede leer, más el elegido aunque ya no esté."""
+        codigos = {idiomas.base(e) for e in self.instalados} & set(idiomas.DESTINOS)
+        textos = {c: idiomas.DESTINOS[c] for c in codigos}
+        if self.origen_elegido != "auto" and self.origen_elegido not in codigos:
+            textos[self.origen_elegido] = idiomas.DESTINOS[self.origen_elegido] + " (falta agregarlo)"
+        self.origenes = ["auto", *sorted(textos, key=lambda c: idiomas.sin_acentos(textos[c]))]
+        self.origen.config(values=[textos.get(c, "Detectar automáticamente") for c in self.origenes])
+        self.origen.current(self.origenes.index(self.origen_elegido))
+
+    def elegir_origen(self, _=None):
+        self.origen_elegido = self.origenes[self.origen.current()]
+        self.origen.selection_clear()
 
     def menu_lectores(self):
         """Idiomas cuyo lector se puede descargar de Windows."""
@@ -255,6 +272,7 @@ class Configuracion:
             return
         try:
             self.al_guardar({**self.ajustes, "atajo_activo": activo, "atajo": self.atajo,
+                             "idioma_origen": self.origen_elegido,
                              "idioma_destino": self.codigos[self.destino.current()]})
         except OSError as err:
             self.refrescar(f"No se pudo guardar la configuración: {err}")

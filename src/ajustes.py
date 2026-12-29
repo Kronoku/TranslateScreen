@@ -11,7 +11,8 @@ ARCHIVO = Path(os.environ.get("APPDATA", Path.home())) / "TranslateScreen" / "co
 PREDETERMINADOS = {
     "atajo_activo": True,
     "atajo": {"tipo": "tecla", "mods": ["ctrl", "alt"], "codigo": 0x6D},  # Ctrl+Alt+menos numérico
-    "idioma_destino": "en",  # el de origen se detecta solo
+    "idioma_origen": "auto",  # "auto" lo detecta; si no, un código de idiomas.DESTINOS
+    "idioma_destino": "en",
 }
 
 
@@ -28,6 +29,9 @@ def cargar():
         ajustes["atajo_activo"] = leido["atajo_activo"]
     if atajos.problema(leido.get("atajo")) is None:
         ajustes["atajo"] = leido["atajo"]
+    origen = leido.get("idioma_origen")
+    if isinstance(origen, str) and origen in idiomas.DESTINOS:
+        ajustes["idioma_origen"] = origen
     destino = leido.get("idioma_destino")
     if isinstance(destino, str) and destino in idiomas.DESTINOS:
         ajustes["idioma_destino"] = destino

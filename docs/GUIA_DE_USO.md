@@ -64,7 +64,8 @@ lo que G HUB envíe y no el botón original.
 **Traducir a:** elige el idioma en **Configuración** y pulsa **Guardar**. Los más usados están al principio. También puedes
 escribir las primeras letras, por ejemplo `por` para Portugués.
 
-**Traducir de:** se detecta solo, entre los idiomas que tu Windows puede leer. Configuración muestra cuáles son.
+**Traducir de:** viene en **Detectar automáticamente**. Si siempre lees el mismo idioma, elígelo: es más rápido y no se confunde.
+La lista solo muestra los idiomas que tu Windows puede leer.
 
 ### Agregar un idioma para leer
 
@@ -78,7 +79,8 @@ Agrega solo los que uses: con menos idiomas, la detección es más rápida y aci
 
 ### Si detecta mal
 
-Pasa sobre todo con palabras sueltas. Marca una frase completa. Después de leer una frase, el programa da preferencia a ese
+Lo más seguro es elegir el idioma en **Traducir de**. Pasa sobre todo con palabras sueltas, así que también ayuda marcar
+una frase completa. Después de leer una frase, el programa da preferencia a ese
 idioma en las palabras sueltas que siguen.
 
 Windows no puede leer vietnamita. Sí puedes traducir a ese idioma.

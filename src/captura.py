@@ -21,11 +21,15 @@ def leer_con(img, etiqueta):
     return winocr.recognize_pil_sync(img, etiqueta)["lines"]
 
 
-def leer_texto(img):
-    """Lee con todos los idiomas instalados en Windows y se queda con la lectura que tenga más sentido."""
+def leer_texto(img, origen="auto"):
+    """Lee con el idioma elegido o, en "auto", con todos los instalados y se queda con la lectura más lógica."""
     global ultimo_lector
     lecturas, error = {}, None
-    for etiqueta in idiomas.lectores():
+    etiquetas = [e for e in idiomas.lectores() if origen in ("auto", idiomas.base(e))]
+    if origen != "auto" and not etiquetas:
+        raise ValueError(f"Windows no tiene el lector de texto (OCR) de {idiomas.DESTINOS[origen]}.\n\n"
+                         "En Configuración, pulsa «Agregar idioma» o elige «Detectar automáticamente».")
+    for etiqueta in etiquetas:
         try:
             lecturas[etiqueta] = leer_con(img, etiqueta)
         except Exception as err:  # si un lector falla, los demás todavía sirven
@@ -41,11 +45,11 @@ def leer_texto(img):
     return lecturas[mejor]
 
 
-def bloques(img):
+def bloques(img, origen="auto"):
     """OCR y agrupado de líneas contiguas en párrafos: [texto, x1, y1, x2, y2, alto]."""
     grande = img.resize((img.width * 2, img.height * 2), Image.LANCZOS)
     lineas = []
-    for ln in leer_texto(grande):
+    for ln in leer_texto(grande, origen):
         r = [w["bounding_rect"] for w in ln["words"]]
         lineas.append([ln["text"],
                        min(p["x"] for p in r) / 2, min(p["y"] for p in r) / 2,
@@ -66,9 +70,9 @@ def bloques(img):
     return res
 
 
-def traducir(textos, destino):
+def traducir(textos, destino, origen="auto"):
     """Una sola petición para todos los párrafos (uno por línea)."""
-    q = urlencode({"client": "gtx", "sl": "auto", "tl": destino, "dt": "t"})
+    q = urlencode({"client": "gtx", "sl": origen, "tl": destino, "dt": "t"})
     pet = Request("https://translate.googleapis.com/translate_a/single?" + q,
                   data=urlencode({"q": "\n".join(textos)}).encode(),
                   headers={"User-Agent": "Mozilla/5.0"})
@@ -138,12 +142,12 @@ def capturar(root, ajustes):
         c.config(cursor="crosshair")
 
     def mostrar(area, x1, y1):
-        encontrados = bloques(area)
+        encontrados = bloques(area, ajustes["idioma_origen"])
         if not encontrados:
             raise ValueError("No se detectó texto en esa área.\n\nSi sí hay texto, puede que a Windows le falte ese "
                              "idioma: mira Configuración > Agregar idioma.")
         derecha = ajustes["idioma_destino"] in idiomas.DERECHA_A_IZQUIERDA
-        traducciones = traducir([b[0] for b in encontrados], ajustes["idioma_destino"])
+        traducciones = traducir([b[0] for b in encontrados], ajustes["idioma_destino"], ajustes["idioma_origen"])
         for (_, bx1, by1, bx2, by2, h), trad in zip(encontrados, traducciones):
             muestra = area.crop((int(bx1), int(by1), int(bx2) + 1, int(by2) + 1))
             fondo = tuple(int(v) for v in ImageStat.Stat(muestra).median)
