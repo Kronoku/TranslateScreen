@@ -35,12 +35,12 @@ NOMBRES = {
     0x1B: "Esc", 0x20: "Espacio", 0x21: "Re Pág", 0x22: "Av Pág", 0x23: "Fin", 0x24: "Inicio",
     0x25: "←", 0x26: "↑", 0x27: "→", 0x28: "↓", 0x2C: "Impr Pant", 0x2D: "Insert", 0x2E: "Supr",
     0x5D: "Menú", 0x6A: "Num *", 0x6B: "Num +", 0x6D: "Num -", 0x6E: "Num .", 0x6F: "Num /",
-    0x91: "Bloq Despl",
+    0x91: "Bloq Despl", 0xA6: "Navegador: atrás", 0xA7: "Navegador: adelante",
     **{0x60 + n: f"Num {n}" for n in range(10)},
     **{0x6F + n: f"F{n}" for n in range(1, 25)},
 }
 # teclas que no escriben nada: se pueden usar solas
-SOLAS = {0x13, 0x91, *range(0x70, 0x88)}
+SOLAS = {0x13, 0x91, *range(0x70, 0x88), *range(0xA6, 0xB8)}  # incluye multimedia y navegador
 
 
 def nombre_tecla(vk):

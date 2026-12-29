@@ -18,6 +18,7 @@ class Configuracion:
         self.al_cerrar = al_cerrar
         self.atajo = ajustes["atajo"]
         self.escuchando = False
+        self.espera = None
         escuchador.aplicar(None)
 
         v = self.win = tk.Toplevel(root, bg=FONDO, padx=28, pady=24)
@@ -97,9 +98,18 @@ class Configuracion:
 
     def alternar_escucha(self):
         self.escuchando = not self.escuchando
-        self.escuchador.capturar_mouse(self.escuchando)
-        self.refrescar()
+        logrado = self.escuchador.capturar_mouse(self.escuchando)
+        self.refrescar(None if logrado else "Windows no permitió escuchar el mouse. Puedes usar teclas.")
         self.win.focus_force()
+        if self.espera:
+            self.win.after_cancel(self.espera)
+        self.espera = self.win.after(6000, self.sin_deteccion) if self.escuchando else None
+
+    def sin_deteccion(self):
+        self.espera = None
+        if self.escuchando:
+            self.refrescar("¿Pulsaste un botón y no pasó nada? El programa del mouse no lo envía como botón normal. "
+                           "Asígnale ahí (en Logitech, G HUB) una combinación como Ctrl + Alt + F9 y púlsalo aquí.")
 
     def al_teclear(self, e):
         if not self.escuchando:
@@ -142,5 +152,7 @@ class Configuracion:
         self.cerrar()
 
     def cerrar(self):
+        if self.espera:
+            self.win.after_cancel(self.espera)
         self.win.destroy()
         self.al_cerrar()

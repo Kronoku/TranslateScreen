@@ -56,4 +56,4 @@ Para ejecutar o compilar el código, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licencia
 
-[MIT](LICENSE) © 2026 Kronoku. Componentes incluidos: [licencias de terceros](LICENCIAS_DE_TERCEROS.md).
+[MIT](LICENSE) © 2026 [Kronoku](https://kronoku.github.io). Componentes incluidos: [licencias de terceros](LICENCIAS_DE_TERCEROS.md).

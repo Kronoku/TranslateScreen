@@ -53,6 +53,9 @@ Para los segundos:
 2. En G HUB, elige tu mouse y abre **Asignaciones**.
 3. Asigna al botón esa misma combinación, como tecla o como macro.
 
+**¿No detecta los botones laterales?** G HUB los tiene con otra función. Asígnales la combinación con estos mismos pasos,
+o ponles las funciones de mouse **Atrás** y **Adelante** para que Windows los vea como botones normales.
+
 Con otras marcas es igual, desde su propio programa. Si ya cambiaste un botón lateral en G HUB, TranslateScreen recibirá
 lo que G HUB envíe y no el botón original.
 
