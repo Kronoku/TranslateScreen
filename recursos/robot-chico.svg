@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Versión simplificada para la bandeja (16 a 32 px). -->
+  <path d="M21 6 V3" stroke="#e9e4d7" stroke-width="2"/><rect x="19" y="0" width="4" height="4" fill="#fc5e03"/>
+  <path d="M5 5 H27 L31 9 V21 L27 25 H15 L8 32 V25 H5 L1 21 V9 Z" fill="#e9e4d7" stroke="#17171a" stroke-width="1"/>
+  <rect x="4" y="9" width="24" height="12" rx="1" fill="#111114"/>
+  <rect x="8" y="11" width="4" height="8" fill="#fc5e03"/><rect x="18" y="13" width="8" height="4" fill="#03adfc"/>
+</svg>

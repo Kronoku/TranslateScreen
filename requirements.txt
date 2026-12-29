@@ -1,0 +1,11 @@
+pillow>=11,<14
+pystray==0.19.5
+winocr==0.0.15
+# winocr no fija estas versiones y la serie 4 es muy nueva
+winrt-runtime==3.2.1
+winrt-Windows.Foundation==3.2.1
+winrt-Windows.Foundation.Collections==3.2.1
+winrt-Windows.Globalization==3.2.1
+winrt-Windows.Graphics.Imaging==3.2.1
+winrt-Windows.Media.Ocr==3.2.1
+winrt-Windows.Storage.Streams==3.2.1

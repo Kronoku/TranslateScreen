@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Robot original de TranslateScreen: la cabeza es un globo de diálogo y cada ojo es un idioma. -->
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#f3efe4"/><stop offset=".55" stop-color="#cfc8b8"/><stop offset="1" stop-color="#958d7e"/>
+    </linearGradient>
+    <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0b0d"/><stop offset="1" stop-color="#1d1d21"/>
+    </linearGradient>
+    <radialGradient id="ln"><stop offset="0" stop-color="#fc5e03" stop-opacity=".55"/><stop offset="1" stop-color="#fc5e03" stop-opacity="0"/></radialGradient>
+    <radialGradient id="lc"><stop offset="0" stop-color="#03adfc" stop-opacity=".55"/><stop offset="1" stop-color="#03adfc" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g stroke="#17171a" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+    <!-- antena doblada -->
+    <path d="M322 112 L322 74 L362 46" fill="none" stroke-width="16"/>
+    <circle cx="370" cy="40" r="17" fill="#fc5e03"/>
+    <rect x="292" y="94" width="60" height="26" rx="6" fill="#7d766a"/>
+    <!-- orejas: tuercas -->
+    <path d="M24 214 L58 196 L58 306 L24 288 Z" fill="#7d766a"/>
+    <path d="M488 214 L454 196 L454 306 L488 288 Z" fill="#7d766a"/>
+    <!-- cabeza en forma de globo de diálogo -->
+    <path d="M104 116 H408 L456 164 V338 L408 386 H232 L140 474 V386 H104 L56 338 V164 Z" fill="url(#metal)"/>
+  </g>
+  <path d="M112 134 H400 L432 166" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/>
+  <!-- visor -->
+  <path d="M126 176 H386 L414 204 V286 L386 314 H126 L98 286 V204 Z" fill="url(#visor)" stroke="#17171a" stroke-width="10" stroke-linejoin="round"/>
+  <circle cx="184" cy="245" r="66" fill="url(#ln)"/><circle cx="328" cy="245" r="66" fill="url(#lc)"/>
+  <!-- ojos: dos cursores de texto, uno por idioma -->
+  <rect x="168" y="208" width="32" height="74" rx="7" fill="#fc5e03"/>
+  <rect x="291" y="229" width="74" height="32" rx="7" fill="#03adfc"/>
+  <!-- desgaste, remaches y rejilla -->
+  <g fill="#4a453d"><circle cx="92" cy="336" r="8"/><circle cx="420" cy="336" r="8"/></g>
+  <g stroke="#4a453d" stroke-width="9" stroke-linecap="round"><path d="M262 350 H374"/><path d="M286 368 H350" stroke-opacity=".6"/></g>
+  <path d="M432 188 L416 152 M438 214 L446 196 M160 414 L176 398 L170 386" fill="none" stroke="#6d665a" stroke-width="5" stroke-linecap="round"/>
+</svg>

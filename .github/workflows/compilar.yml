@@ -1,0 +1,72 @@
+# Compila el .exe y el instalador en un Windows de GitHub.
+# - Al subir una etiqueta v1.2.3: publica los archivos en Releases.
+# - A mano (Actions > Compilar > Run workflow): deja los archivos para probar, sin publicar.
+name: Compilar
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt "pyinstaller>=6.22,<7"
+
+      - name: Probar la lógica
+        run: python tests/test_logica.py
+
+      # Informativa: depende de que el Windows de GitHub acepte pulsaciones simuladas
+      - name: Probar atajos reales
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python tests/test_windows.py
+
+      - name: Crear TranslateScreen.exe
+        run: >
+          pyinstaller --noconfirm --clean --onefile --noconsole --name TranslateScreen
+          --icon recursos/robot.ico --add-data "recursos/robot-bandeja.png;recursos"
+          --collect-all winrt --hidden-import pystray._win32 src/translatescreen.py
+
+      - name: Comprobar que el .exe trae todas sus piezas
+        timeout-minutes: 3
+        run: |
+          $p = Start-Process dist\TranslateScreen.exe -ArgumentList "--comprobar" -PassThru -Wait
+          if ($p.ExitCode -ne 0) {
+            Get-Content "$env:TEMP\translatescreen-error.txt" -ErrorAction SilentlyContinue
+            throw "La comprobación terminó con código $($p.ExitCode)"
+          }
+
+      - name: Crear el instalador
+        run: |
+          $env:VERSION = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME.TrimStart("v") } else { "0.0.0" }
+          function Buscar { Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1 }
+          $iscc = Buscar
+          if (-not $iscc) { choco install innosetup -y --no-progress; $iscc = Buscar }
+          if (-not $iscc) { throw "No se encontró Inno Setup" }
+          & $iscc.FullName instalador\TranslateScreen.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: TranslateScreen
+          path: dist/*.exe
+
+      - name: Publicar en Releases
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*.exe
+          fail_on_unmatched_files: true

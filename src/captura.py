@@ -1,0 +1,145 @@
+"""Marcar un área de la pantalla y mostrar la traducción encima. Esc o clic derecho: cerrar."""
+import ctypes
+import json
+import tkinter as tk
+from tkinter import messagebox
+from urllib.error import URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+from PIL import Image, ImageGrab, ImageStat, ImageTk
+
+CELESTE = "#03adfc"
+abierta = False
+
+
+def leer_texto(img, idioma):
+    import winocr
+    try:
+        return winocr.recognize_pil_sync(img, idioma)["lines"]
+    except AssertionError:
+        raise ValueError(f"A Windows le falta el lector de texto (OCR) del idioma «{idioma}».\n\n"
+                         "En la guía de instalación está cómo agregarlo.") from None
+
+
+def bloques(img, idioma):
+    """OCR y agrupado de líneas contiguas en párrafos: [texto, x1, y1, x2, y2, alto]."""
+    grande = img.resize((img.width * 2, img.height * 2), Image.LANCZOS)
+    lineas = []
+    for ln in leer_texto(grande, idioma):
+        r = [w["bounding_rect"] for w in ln["words"]]
+        lineas.append([ln["text"],
+                       min(p["x"] for p in r) / 2, min(p["y"] for p in r) / 2,
+                       max(p["x"] + p["width"] for p in r) / 2,
+                       max(p["y"] + p["height"] for p in r) / 2])
+    res = []
+    for t, x1, y1, x2, y2 in sorted(lineas, key=lambda l: l[2]):
+        h = y2 - y1
+        for b in res:
+            if -0.5 * h < y1 - b[4] < 0.7 * h and abs(x1 - b[1]) < 2 * h and 0.6 < h / b[5] < 1.6:
+                b[0] += " " + t
+                b[1], b[3], b[4] = min(b[1], x1), max(b[3], x2), y2
+                break
+        else:
+            res.append([t, x1, y1, x2, y2, h])
+    return res
+
+
+def traducir(textos, destino):
+    """Una sola petición para todos los párrafos (uno por línea)."""
+    q = urlencode({"client": "gtx", "sl": "auto", "tl": destino, "dt": "t"})
+    pet = Request("https://translate.googleapis.com/translate_a/single?" + q,
+                  data=urlencode({"q": "\n".join(textos)}).encode(),
+                  headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with urlopen(pet, timeout=15) as resp:
+            partes = json.load(resp)[0]
+    except (URLError, TimeoutError) as err:
+        raise ValueError(f"No se pudo traducir. Revisa tu conexión a internet.\n\nDetalle: {err}") from err
+    return "".join(p[0] for p in partes if p[0]).split("\n")
+
+
+def capturar(root, ajustes):
+    global abierta
+    if abierta:
+        return
+    metrica = ctypes.windll.user32.GetSystemMetrics
+    vx, vy = metrica(76), metrica(77)  # origen con varios monitores
+    foto = ImageGrab.grab(all_screens=True).convert("RGB")
+
+    win = tk.Toplevel(root)
+    abierta = True
+    win.overrideredirect(True)
+    win.geometry(f"{foto.width}x{foto.height}+{vx}+{vy}")
+    win.attributes("-topmost", True)
+    c = tk.Canvas(win, highlightthickness=0, cursor="crosshair")
+    c.pack(fill="both", expand=True)
+    c.foto = ImageTk.PhotoImage(foto)
+    c.create_image(0, 0, image=c.foto, anchor="nw")
+    # indicador de modo selección: borde y etiqueta
+    c.create_rectangle(2, 2, foto.width - 3, foto.height - 3, outline=CELESTE, width=4)
+    px = root.winfo_screenwidth() // 2 - vx
+    aviso = c.create_text(px, 24 - vy, text="TranslateScreen activo · Arrastra para traducir · Esc para salir",
+                          fill="white", font=("Segoe UI", -18, "bold"))
+    c.tag_raise(aviso, c.create_rectangle(c.bbox(aviso), fill="#0b0b0d", outline="#0b0b0d", width=12))
+    inicio = []
+
+    def cerrar(_=None):
+        global abierta
+        abierta = False
+        win.destroy()
+
+    def presionar(e):
+        inicio[:] = [e.x, e.y]
+        c.delete("sel", "trad")
+
+    def arrastrar(e):
+        if inicio:
+            c.delete("sel")
+            c.create_rectangle(*inicio, e.x, e.y, outline=CELESTE, width=2, tags="sel")
+
+    def soltar(e):
+        if not inicio:
+            return
+        x1, x2 = sorted((inicio[0], e.x))
+        y1, y2 = sorted((inicio[1], e.y))
+        if x2 - x1 < 10 or y2 - y1 < 10:
+            return
+        area = foto.crop((x1, y1, x2, y2))
+        c.config(cursor="watch")
+        win.update()
+        if not abierta:  # se cerró con Esc justo antes de traducir
+            return
+        try:
+            mostrar(area, x1, y1)
+        except Exception as err:
+            messagebox.showerror("TranslateScreen", str(err), parent=win)
+        c.config(cursor="crosshair")
+
+    def mostrar(area, x1, y1):
+        encontrados = bloques(area, ajustes["idioma_ocr"])
+        if not encontrados:
+            raise ValueError("No se detectó texto en esa área.")
+        traducciones = traducir([b[0] for b in encontrados], ajustes["idioma_destino"])
+        for (_, bx1, by1, bx2, by2, h), trad in zip(encontrados, traducciones):
+            muestra = area.crop((int(bx1), int(by1), int(bx2) + 1, int(by2) + 1))
+            fondo = tuple(int(v) for v in ImageStat.Stat(muestra).median)
+            letra = "black" if sum(fondo) > 380 else "white"
+            tam = max(int(h), 11)
+            item = c.create_text(x1 + bx1, y1 + by1, text=trad, anchor="nw", fill=letra,
+                                 width=bx2 - bx1 + 8, font=("Segoe UI", -tam), tags="trad")
+            while tam > 11 and c.bbox(item)[3] - c.bbox(item)[1] > by2 - by1 + 6:
+                tam -= 1
+                c.itemconfig(item, font=("Segoe UI", -tam))
+            a, b, d, f = c.bbox(item)
+            caja = c.create_rectangle(min(a, x1 + bx1) - 2, min(b, y1 + by1) - 2,
+                                      max(d, x1 + bx2) + 2, max(f, y1 + by2) + 2,
+                                      fill="#%02x%02x%02x" % fondo, outline="", tags="trad")
+            c.tag_lower(caja, item)
+
+    c.bind("<ButtonPress-1>", presionar)
+    c.bind("<B1-Motion>", arrastrar)
+    c.bind("<ButtonRelease-1>", soltar)
+    c.bind("<Button-3>", cerrar)
+    win.bind("<Escape>", cerrar)
+    win.focus_force()

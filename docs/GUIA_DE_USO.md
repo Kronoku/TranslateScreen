@@ -1,0 +1,83 @@
+# Guía de uso
+
+## El robot junto al reloj
+
+Está en la flechita **^**. Haz clic en él, con cualquiera de los dos botones:
+
+| Opción | Qué hace |
+|---|---|
+| **Activar** | Empieza a traducir |
+| **Configuración** | Cambia o desactiva el atajo |
+| **Cerrar** | Finaliza el programa |
+
+## Traducir
+
+1. Activa el programa. La pantalla se congela y aparece un borde celeste.
+2. Arrastra sobre el texto y suelta. La traducción aparece encima.
+3. Marca otra área si quieres.
+4. Sal con **Esc** o clic derecho.
+
+Funciona mejor con texto nítido y marcando solo lo que quieres leer.
+
+## Cambiar el atajo
+
+1. Abre **Configuración** y pulsa **Cambiar**.
+2. Pulsa la combinación de teclas o el botón del mouse.
+3. Pulsa **Guardar**.
+
+Qué se puede usar:
+
+- Cualquier tecla junto con **Ctrl**, **Alt** o **Win**. También puedes sumar **Shift**.
+- **F1 a F24**, **Pausa** o **Bloq Despl** solas.
+- **Botón central**, **laterales** o **rueda hacia los lados**, solos o con Ctrl, Alt, Shift o Win.
+
+Los clics izquierdo y derecho no se pueden usar, porque los necesitas para todo lo demás. Mientras el programa esté abierto,
+el botón que elijas deja de hacer su función normal. Por ejemplo, el lateral ya no irá a la página anterior.
+
+### Usarlo sin atajo
+
+Desmarca **Activar con teclas o botón del mouse** y pulsa **Guardar**. Desde ahí solo se activa con el robot.
+
+## Mouse con muchos botones (Logitech G502)
+
+Windows solo reconoce directamente algunos botones. El resto los controla el programa del mouse.
+
+| Botón del G502 | Cómo usarlo |
+|---|---|
+| Central, laterales (atrás y adelante) y rueda hacia los lados | Elígelos en **Configuración > Cambiar** |
+| DPI, G7, G8, G9 y los demás | Asígnales la combinación de teclas en Logitech G HUB |
+
+Para los segundos:
+
+1. En TranslateScreen, deja una combinación de teclas, por ejemplo **Ctrl + Alt + Num -**.
+2. En G HUB, elige tu mouse y abre **Asignaciones**.
+3. Asigna al botón esa misma combinación, como tecla o como macro.
+
+Con otras marcas es igual, desde su propio programa. Si ya cambiaste un botón lateral en G HUB, TranslateScreen recibirá
+lo que G HUB envíe y no el botón original.
+
+## Cambiar los idiomas
+
+Por ahora se hace a mano:
+
+1. Cierra TranslateScreen desde el robot.
+2. Pulsa **Win + R**, escribe `%APPDATA%\TranslateScreen\config.json` y ábrelo con el Bloc de notas.
+3. Cambia estos valores, guarda y vuelve a abrir el programa:
+   - `idioma_ocr`: idioma del texto en pantalla, por ejemplo `en`, `ja`, `fr` o `zh-Hans`.
+   - `idioma_destino`: idioma de la traducción, por ejemplo `es` o `pt`.
+
+Cada `idioma_ocr` necesita [su lector instalado en Windows](INSTALACION.md#si-dice-que-falta-el-lector-de-texto-ocr).
+Para japonés, cambia `en-US` por `ja-JP` en ese comando.
+
+## Problemas comunes
+
+**El atajo no responde.** Si la ventana que tienes delante se abrió como administrador, Windows no deja que otros programas
+reciban el atajo. Actívalo desde el robot o abre TranslateScreen también como administrador.
+
+**Dice que otro programa ya usa el atajo.** Elige otra combinación en Configuración.
+
+**La captura de un juego sale negra.** Pon el juego en modo ventana o ventana sin bordes.
+
+**No detecta el texto.** Marca un área más ajustada. Las letras muy decoradas o pequeñas son difíciles de leer.
+
+**Dice que no se pudo traducir.** Revisa tu conexión. Si funciona, puede que Google esté limitando las consultas: espera unos minutos.
