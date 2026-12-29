@@ -15,7 +15,7 @@ Está en la flechita **^**. Haz clic en él, con cualquiera de los dos botones:
 1. Activa el programa. La pantalla se congela y aparece un borde celeste.
 2. Arrastra sobre el texto y suelta. La traducción aparece encima.
 3. Marca otra área si quieres.
-4. Sal con **Esc** o clic derecho.
+4. Sal con **Esc** o clic derecho. También sirve para cancelar mientras traduce.
 
 Funciona mejor con texto nítido y marcando solo lo que quieres leer.
 
@@ -65,11 +65,13 @@ lo que G HUB envíe y no el botón original.
 escribir las primeras letras, por ejemplo `por` para Portugués.
 
 **Traducir de:** viene en **Detectar automáticamente**. Si siempre lees el mismo idioma, elígelo: es más rápido y no se confunde.
-La lista solo muestra los idiomas que tu Windows puede leer.
+Si a tu PC le falta el lector de ese idioma, aparece el botón **Descargar**.
+
+No están los idiomas que Windows no puede leer, como hindi, tailandés o hebreo. Sí puedes traducir a ellos.
 
 ### Agregar un idioma para leer
 
-Si vas a leer japonés, ruso u otro idioma que no aparece en esa lista:
+La detección automática solo reconoce los idiomas instalados. Para sumar uno, por ejemplo japonés:
 
 1. En **Configuración**, pulsa **Agregar idioma** y elígelo.
 2. Acepta el permiso de administrador. Se abre una ventana que lo descarga de Windows.
@@ -83,7 +85,8 @@ Lo más seguro es elegir el idioma en **Traducir de**. Pasa sobre todo con palab
 una frase completa. Después de leer una frase, el programa da preferencia a ese
 idioma en las palabras sueltas que siguen.
 
-Windows no puede leer vietnamita. Sí puedes traducir a ese idioma.
+Windows no tiene lector de vietnamita ni de otros idiomas con alfabeto latino, como catalán o indonesio. Si los eliges en
+**Traducir de**, se leen con otro lector y pueden perder algunos acentos.
 
 ## Problemas comunes
 

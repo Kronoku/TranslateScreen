@@ -46,7 +46,8 @@ Más detalle en [PRIVACIDAD.md](docs/PRIVACIDAD.md).
 ## Limitaciones
 
 - Solo lee los idiomas que tu Windows tenga instalados. [Agregar más](docs/GUIA_DE_USO.md#idiomas) toma unos minutos.
-- No detecta bien el vietnamita, porque Windows no puede leerlo. Sí traduce **a** vietnamita.
+- No lee hindi, tailandés ni hebreo, y pierde acentos en vietnamita, porque Windows no tiene lector para ellos.
+  Sí traduce **a** todos esos idiomas.
 - Necesita internet.
 - Usa un acceso gratuito y no oficial de Google Translate, que podría limitarse o dejar de funcionar.
 - No está afiliado a Google, Microsoft ni Logitech.
@@ -59,3 +60,11 @@ Para ejecutar o compilar el código, lee [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Licencia
 
 [MIT](LICENSE) © 2026 [Kronoku](https://kronoku.github.io). Componentes incluidos: [licencias de terceros](LICENCIAS_DE_TERCEROS.md).
+
+El nombre y el logo de Kronoku no están incluidos en la licencia MIT: no los uses en otras versiones o proyectos sin permiso.
+
+<div align="center">
+  <br>
+  <a href="https://kronoku.github.io/"><img src="docs/img/kronoku.png" width="160" alt="Logo de Kronoku"></a>
+  <p>Hecho por <a href="https://kronoku.github.io/"><b>Kronoku</b></a></p>
+</div>

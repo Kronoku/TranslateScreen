@@ -15,6 +15,9 @@ Para quien mantiene el repositorio. GitHub compila el programa gratis en los rep
    git push -u origin main
    ```
 
+Para que el enlace del repositorio muestre la imagen del robot al compartirlo, ve a **Settings > General > Social preview**
+y sube `docs/img/compartir.png`.
+
 ## Probar antes de publicar
 
 1. En GitHub, abre **Actions > Compilar > Run workflow**.

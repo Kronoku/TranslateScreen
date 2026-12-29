@@ -32,7 +32,8 @@ La segunda simula teclas y botones reales. Cierra TranslateScreen antes de ejecu
 | `src/translatescreen.py` | Inicio, ícono junto al reloj y coordinación |
 | `src/atajos.py` | Atajos de teclado y mouse |
 | `src/ventana.py` | Ventana de Configuración |
-| `src/captura.py` | Captura, lectura del texto y traducción |
+| `src/captura.py` | Captura, lectura, traducción y dibujo |
+| `src/bloques.py` | Convierte lo que lee el OCR en párrafos alineados |
 | `src/idiomas.py` | Lista de idiomas y detección automática |
 | `src/ajustes.py` | Leer y guardar la configuración |
 | `instalador/` | Instalador (Inno Setup) |

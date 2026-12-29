@@ -98,9 +98,16 @@ class Programa:
     def activar(self):
         import captura
         try:
-            captura.capturar(self.root, self.ajustes)
+            captura.capturar(self.root, self.ajustes, self.captura_cerrada)
+            # el atajo del mouse vigila cada movimiento: en pausa mientras se traduce, para no trabar el puntero
+            if captura.abierta and self.ajustes["atajo"]["tipo"] == "mouse":
+                self.escuchador.aplicar(None)
         except Exception as err:
             messagebox.showerror(NOMBRE, f"No se pudo capturar la pantalla: {err}")
+
+    def captura_cerrada(self):
+        if not self.config and self.ajustes["atajo_activo"] and self.ajustes["atajo"]["tipo"] == "mouse":
+            self.escuchador.aplicar(self.ajustes["atajo"])
 
     def revisar(self):
         while not self.pedidos.empty():

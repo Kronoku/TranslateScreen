@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import ajustes
 import atajos
+import bloques
 import idiomas
 
 
@@ -74,6 +75,52 @@ class Ajustes(unittest.TestCase):
             self.assertEqual(ajustes.cargar(), ajustes.PREDETERMINADOS)
 
 
+class Bloques(unittest.TestCase):
+    @staticmethod
+    def renglon(texto, x, y, hueco=4, alto=10):
+        """Palabras de 7 px por letra; "|" pone un hueco de 30 px."""
+        res = []
+        for t in texto.split():
+            if t == "|":
+                x += 30
+                continue
+            res.append((t, x, y, 7 * len(t), alto))
+            x += 7 * len(t) + hueco
+        return res
+
+    def textos(self, *renglones):
+        return [b.texto for b in bloques.agrupar(renglones)]
+
+    def test_separa_pestanas(self):
+        self.assertEqual(self.textos(self.renglon("Pull requests | Actions | Settings", 0, 0)),
+                         ["Pull requests", "Actions", "Settings"])
+
+    def test_suelta_iconos(self):
+        palabras = [("@", 0, 0, 10, 10), ("Issues", 20, 0, 42, 10)]
+        bloque, = bloques.agrupar([palabras])
+        self.assertEqual((bloque.texto, bloque.x1), ("Issues", 20))
+        self.assertEqual(self.textos(self.renglon("I like it", 0, 0)), ["I like it"])
+
+    def test_parrafo_y_etiquetas(self):
+        self.assertEqual(self.textos(self.renglon("You can download the file", 0, 0),
+                                     self.renglon("from the artifacts section", 0, 16)),
+                         ["You can download the file from the artifacts section"])
+        self.assertEqual(self.textos(self.renglon("Status", 0, 0), self.renglon("Success", 0, 16)),
+                         ["Status", "Success"])
+
+    def test_japones_y_arabe(self):
+        kanji = [(c, 12 * i, 0, 12, 12) for i, c in enumerate("機械は目を覚ます")]
+        self.assertEqual(self.textos(kanji), ["機械は目を覚ます"])
+        arabe = [("لعبة", 60, 0, 30, 12), ("جديدة", 25, 0, 31, 12)]
+        self.assertEqual(self.textos(arabe), ["لعبة جديدة"])
+
+    def test_no_traduce_codigos(self):
+        for texto in ("40.6", "#5", "github.com/Kronoku", "sha256:64b88e3245", "e0cc97c1"):
+            self.assertFalse(bloques.traducible(texto), texto)
+        for texto in ("Issues", "剣", "Level 5"):
+            self.assertTrue(bloques.traducible(texto), texto)
+
+
 class Idiomas(unittest.TestCase):
     def test_etiquetas_de_windows(self):
         for etiqueta, codigo in (("es-MX", "es"), ("zh-Hans-CN", "zh-CN"), ("zh-Hant-TW", "zh-TW"), ("nb-NO", "no")):
@@ -84,6 +131,19 @@ class Idiomas(unittest.TestCase):
         lista = idiomas.lista_destinos()
         self.assertEqual(sorted(lista), sorted(idiomas.DESTINOS))
         self.assertEqual(lista[:2], ["es", "en"])
+
+    def test_origen(self):
+        instalados = ["en-US", "es-MX"]
+        self.assertEqual(idiomas.lectores_para("es", instalados), ["es-MX"])
+        self.assertEqual(idiomas.lectores_para("vi", instalados), instalados)
+        self.assertEqual(idiomas.lectores_para("ja", instalados), [])
+        self.assertEqual(idiomas.lectores_para("uk", ["en-US", "ru"]), ["ru"])
+        self.assertEqual(idiomas.lector_que_falta("ja", instalados), "ja")
+        self.assertEqual(idiomas.lector_que_falta("uk", instalados), "ru")
+        self.assertIsNone(idiomas.lector_que_falta("vi", instalados))
+        self.assertNotIn("hi", idiomas.lista_origenes())
+        for codigo in idiomas.lista_origenes():
+            self.assertIn(codigo, idiomas.DESTINOS)
 
     def test_elegir(self):
         # lecturas reales de un mismo texto con lectores distintos

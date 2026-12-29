@@ -1,5 +1,6 @@
 """Ventana de Configuración."""
 import tkinter as tk
+import webbrowser
 from tkinter import ttk
 
 import atajos
@@ -55,6 +56,11 @@ class Configuracion:
         pie.pack(fill="x", pady=(10, 0))
         self.boton(pie, "Guardar", self.guardar, CELESTE, "#000000").pack(side="right")
         self.boton(pie, "Cancelar", self.cerrar, FONDO, GRIS).pack(side="right", padx=8)
+        firma = tk.Label(pie, text="Hecho por Kronoku", bg=FONDO, fg=GRIS, font=(FUENTE, 9), cursor="hand2")
+        firma.pack(side="left")
+        firma.bind("<Button-1>", lambda e: webbrowser.open("https://kronoku.github.io/"))
+        firma.bind("<Enter>", lambda e: firma.config(fg=CELESTE))
+        firma.bind("<Leave>", lambda e: firma.config(fg=GRIS))
 
         v.bind("<KeyPress>", self.al_teclear)
         v.bind("<FocusIn>", lambda e: e.widget is v and self.mostrar_lectores())
@@ -86,6 +92,10 @@ class Configuracion:
         self.origen.grid(row=0, column=1, sticky="ew", pady=6)
         self.origen.bind("<<ComboboxSelected>>", self.elegir_origen)
         self.origen_elegido = self.ajustes["idioma_origen"]
+        self.origenes = ["auto", *idiomas.lista_origenes()]
+        self.nombres_origen = ["Detectar automáticamente", *(idiomas.DESTINOS[c] for c in self.origenes[1:])]
+        if self.origen_elegido not in self.origenes:
+            self.origen_elegido = "auto"
 
         self.codigos = idiomas.lista_destinos()
         self.destino = ttk.Combobox(tabla, state="readonly", style="Oscuro.TCombobox", font=(FUENTE, 11), height=14,
@@ -96,13 +106,15 @@ class Configuracion:
         self.buscado = ""
         self.fin_busqueda = None
         # escribir "por" salta a Portugués, con la lista abierta o cerrada
-        self.destino.bind("<KeyPress>", lambda e: self.buscar(e, None))
-        lista = v.tk.call("ttk::combobox::PopdownWindow", self.destino) + ".f.l"
-        v.tk.call("bind", lista, "<KeyPress>", (v.register(self.buscar_en_lista), "%A", lista))
+        for combo, codigos in ((self.origen, self.origenes), (self.destino, self.codigos)):
+            combo.bind("<KeyPress>", lambda e, cb=combo, cs=codigos: self.buscar(e, cb, cs))
+            lista = v.tk.call("ttk::combobox::PopdownWindow", combo) + ".f.l"
+            en_lista = v.register(lambda letra, li=lista, cs=codigos: self.buscar_en_lista(letra, li, cs))
+            v.tk.call("bind", lista, "<KeyPress>", (en_lista, "%A"))
 
         fila = tk.Frame(v, bg=FONDO)
         fila.pack(fill="x", pady=(8, 0))
-        self.agregar = self.boton(fila, "Agregar idioma", self.menu_lectores, PANEL, TEXTO)
+        self.agregar = self.boton(fila, "Agregar idioma", self.al_agregar, PANEL, TEXTO)
         self.agregar.pack(side="right", anchor="n")
         self.lee = tk.Label(fila, bg=FONDO, fg=GRIS, font=(FUENTE, 10), justify="left", anchor="nw",
                             wraplength=330, height=3)
@@ -112,33 +124,44 @@ class Configuracion:
 
     def mostrar_lectores(self):
         self.instalados = idiomas.lectores()
-        self.mostrar_origenes()
+        # se marca lo que todavía no se puede leer en esta PC
+        self.origen.config(values=[
+            n if idiomas.lectores_para(c, self.instalados) or c == "auto" else f"{n} (falta descargarlo)"
+            for c, n in zip(self.origenes, self.nombres_origen)])
+        self.origen.current(self.origenes.index(self.origen_elegido))
         if self.descargando and self.descargando not in map(idiomas.base, self.instalados):
             return  # que no se borre el aviso de la descarga
         self.descargando = None
-        leidos = ", ".join(idiomas.nombres(self.instalados)) or "ninguno todavía"
-        self.lee.config(text=f"Idiomas que esta PC puede leer: {leidos}.", fg=GRIS)
-
-    def mostrar_origenes(self):
-        """Solo los idiomas que Windows puede leer, más el elegido aunque ya no esté."""
-        codigos = {idiomas.base(e) for e in self.instalados} & set(idiomas.DESTINOS)
-        textos = {c: idiomas.DESTINOS[c] for c in codigos}
-        if self.origen_elegido != "auto" and self.origen_elegido not in codigos:
-            textos[self.origen_elegido] = idiomas.DESTINOS[self.origen_elegido] + " (falta agregarlo)"
-        self.origenes = ["auto", *sorted(textos, key=lambda c: idiomas.sin_acentos(textos[c]))]
-        self.origen.config(values=[textos.get(c, "Detectar automáticamente") for c in self.origenes])
-        self.origen.current(self.origenes.index(self.origen_elegido))
+        falta = idiomas.lector_que_falta(self.origen_elegido, self.instalados)
+        nombre = idiomas.DESTINOS.get(self.origen_elegido)
+        if not falta:
+            leidos = ", ".join(idiomas.nombres(self.instalados)) or "ninguno todavía"
+            self.lee.config(text=f"Idiomas instalados para leer: {leidos}.", fg=GRIS)
+        elif idiomas.lectores_para(self.origen_elegido, self.instalados):
+            self.lee.config(text=f"{nombre} ya se puede leer, pero sale mejor si descargas su lector.", fg=GRIS)
+        else:
+            self.lee.config(text=f"Para leer {nombre} falta descargar su lector de Windows.", fg=NARANJA)
+        self.agregar.config(text="Descargar" if falta else "Agregar idioma")
 
     def elegir_origen(self, _=None):
         self.origen_elegido = self.origenes[self.origen.current()]
         self.origen.selection_clear()
+        self.descargando = None
+        self.mostrar_lectores()
+
+    def al_agregar(self):
+        falta = idiomas.lector_que_falta(self.origen_elegido, self.instalados)
+        if falta:
+            self.instalar(falta)
+        else:
+            self.menu_lectores()
 
     def menu_lectores(self):
         """Idiomas cuyo lector se puede descargar de Windows."""
         tiene = {idiomas.base(e) for e in self.instalados}
         menu = tk.Menu(self.win, tearoff=0, bg=PANEL, fg=TEXTO, activebackground=CELESTE,
                        activeforeground="#000000", font=(FUENTE, 10))
-        for codigo in idiomas.LECTORES:
+        for codigo in idiomas.ordenar(idiomas.LECTORES):
             if codigo not in tiene:
                 menu.add_command(label=idiomas.DESTINOS[codigo], command=lambda c=codigo: self.instalar(c))
         if menu.index("end") is None:
@@ -154,15 +177,16 @@ class Configuracion:
             texto = "No se agregó: Windows necesita permiso de administrador para descargarlo."
         self.lee.config(text=texto, fg=NARANJA)
 
-    def buscar(self, e, _):
+    def buscar(self, e, combo, codigos):
         if not self.escuchando and e.char and e.char.isprintable():
-            indice = self.indice_buscado(e.char)
+            indice = self.indice_buscado(e.char, codigos)
             if indice is not None:
-                self.destino.current(indice)
+                combo.current(indice)
+                combo.event_generate("<<ComboboxSelected>>")
 
-    def buscar_en_lista(self, letra, lista):
+    def buscar_en_lista(self, letra, lista, codigos):
         if letra and letra.isprintable():
-            indice = self.indice_buscado(letra)
+            indice = self.indice_buscado(letra, codigos)
             if indice is not None:
                 tcl = self.win.tk.call
                 tcl(lista, "selection", "clear", 0, "end")
@@ -170,13 +194,13 @@ class Configuracion:
                 tcl(lista, "activate", indice)
                 tcl(lista, "see", indice)
 
-    def indice_buscado(self, letra):
+    def indice_buscado(self, letra, codigos):
         if self.fin_busqueda:
             self.win.after_cancel(self.fin_busqueda)
         self.fin_busqueda = self.win.after(1000, self.olvidar_busqueda)
         self.buscado += idiomas.sin_acentos(letra)
-        for i, codigo in enumerate(self.codigos):
-            if idiomas.sin_acentos(idiomas.DESTINOS[codigo]).startswith(self.buscado):
+        for i, codigo in enumerate(codigos):
+            if idiomas.sin_acentos(idiomas.DESTINOS.get(codigo, "")).startswith(self.buscado):
                 return i
         return None
 

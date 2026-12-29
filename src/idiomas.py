@@ -37,15 +37,37 @@ DESTINOS = {
 }
 DERECHA_A_IZQUIERDA = {"ar", "ckb", "dv", "fa", "iw", "ps", "sd", "ug", "ur", "yi"}
 
-# lectores que se ofrecen instalar: Windows no tiene uno de vietnamita
-LECTORES = {"es": "es-ES", "en": "en-US", "ru": "ru-RU", "ja": "ja-JP", "zh-CN": "zh-CN", "ko": "ko-KR",
-            "pt": "pt-BR", "it": "it-IT", "ar": "ar-SA", "de": "de-DE", "tr": "tr-TR", "fr": "fr-FR"}
+# todos los lectores que Windows permite descargar
+LECTORES = {
+    "ar": "ar-SA", "bg": "bg-BG", "bs": "bs-LATN-BA", "cs": "cs-CZ", "da": "da-DK", "de": "de-DE", "el": "el-GR",
+    "en": "en-US", "es": "es-ES", "fi": "fi-FI", "fr": "fr-FR", "hr": "hr-HR", "hu": "hu-HU", "it": "it-IT",
+    "ja": "ja-JP", "ko": "ko-KR", "nl": "nl-NL", "no": "nb-NO", "pl": "pl-PL", "pt": "pt-BR", "ro": "ro-RO",
+    "ru": "ru-RU", "sk": "sk-SK", "sl": "sl-SI", "sr": "sr-CYRL-RS", "sv": "sv-SE", "tr": "tr-TR",
+    "zh-CN": "zh-CN", "zh-TW": "zh-TW",
+}
+# sin lector propio, pero con un alfabeto que otro lector sí ve (aunque pierda algunos acentos)
+CON_CIRILICO = {"be", "kk", "ky", "mk", "mn", "tg", "tt", "uk"}
+CON_LATINO = {
+    "af", "ak", "ay", "az", "bm", "ca", "ceb", "co", "cy", "ee", "eo", "et", "eu", "fy", "ga", "gd", "gl", "gn", "ha",
+    "haw", "hmn", "ht", "id", "ig", "ilo", "is", "jw", "kri", "ku", "la", "lb", "lg", "ln", "lt", "lus", "lv", "mg",
+    "mi", "ms", "mt", "nso", "ny", "om", "qu", "rw", "sm", "sn", "so", "sq", "st", "su", "sw", "tk", "tl", "ts", "uz",
+    "vi", "xh", "yo", "zu",
+}
 
 
 def lista_destinos():
-    """Códigos en el orden del menú: primero los principales y luego los demás de la A a la Z."""
-    return PRINCIPALES + sorted((c for c in DESTINOS if c not in PRINCIPALES),
-                                key=lambda c: sin_acentos(DESTINOS[c]))
+    return ordenar(DESTINOS)
+
+
+def lista_origenes():
+    """Solo los que se pueden leer: Windows no tiene lector de hindi, tailandés, hebreo, etc."""
+    return ordenar({*LECTORES, *CON_CIRILICO, *CON_LATINO})
+
+
+def ordenar(codigos):
+    """Primero los principales y luego los demás de la A a la Z."""
+    return [c for c in PRINCIPALES if c in codigos] + sorted(
+        (c for c in codigos if c not in PRINCIPALES), key=lambda c: sin_acentos(DESTINOS[c]))
 
 
 def sin_acentos(texto):
@@ -72,6 +94,39 @@ def base(etiqueta):
         return "zh-TW" if re.search("Hant|TW|HK|MO", etiqueta) else "zh-CN"
     codigo = etiqueta.split("-")[0]
     return "no" if codigo == "nb" else codigo
+
+
+def lado_maximo():
+    try:
+        from winrt.windows.media.ocr import OcrEngine
+        return OcrEngine.max_image_dimension
+    except (ImportError, OSError):
+        return 10_000
+
+
+def lectores_para(origen, instalados):
+    """Lectores instalados que sirven para leer ese idioma; el suyo si está."""
+    if origen == "auto":
+        return instalados
+    propios = [e for e in instalados if base(e) == origen]
+    if propios:
+        return propios
+    if origen in CON_CIRILICO:
+        return [e for e in instalados if base(e) == "ru"]
+    if escritura_del_lector(LECTORES.get(origen, origen)) == LATINO:
+        return [e for e in instalados if escritura_del_lector(e) == LATINO]
+    return []
+
+
+def lector_que_falta(origen, instalados):
+    """Código del lector que convendría descargar para ese idioma, o None."""
+    if origen == "auto" or any(base(e) == origen for e in instalados):
+        return None
+    if origen in LECTORES:
+        return origen
+    if lectores_para(origen, instalados):
+        return None
+    return "ru" if origen in CON_CIRILICO else "en"
 
 
 def nombres(etiquetas):
@@ -108,6 +163,12 @@ LATINO, CIRILICO, GRIEGO, ARABE, HAN, KANA, HANGUL = range(7)
 ESCRITURA = {"ru": CIRILICO, "uk": CIRILICO, "bg": CIRILICO, "mk": CIRILICO, "be": CIRILICO,
              "el": GRIEGO, "ar": ARABE, "fa": ARABE, "ur": ARABE, "zh-CN": HAN, "zh-TW": HAN, "ko": HANGUL}
 VOCALES = set("aeiouyıæœø" "аеиоуыэюяіїєў" "αειουηω")
+
+
+def escritura_del_lector(etiqueta):
+    if "cyrl" in etiqueta.lower():
+        return CIRILICO
+    return KANA if base(etiqueta) == "ja" else ESCRITURA.get(base(etiqueta), LATINO)
 
 
 def escritura_de(letra):
@@ -166,7 +227,7 @@ def puntuar(texto, etiqueta):
             propios = 3 * han - 2 * kana
         return propios + 0.3 * cuenta[LATINO]
 
-    propia = CIRILICO if "Cyrl" in etiqueta else ESCRITURA.get(codigo, LATINO)
+    propia = escritura_del_lector(etiqueta)
     comunes = COMUNES.get(codigo, ())
     puntos = 0
     for palabra in re.findall(r"[^\W_]+", texto):
@@ -194,7 +255,7 @@ def elegir(lecturas, anterior=None):
     """
     con_texto = [e for e, texto in lecturas.items() if any(c.isalnum() for c in texto)]
     # en un empate gana el primero: van antes los de alfabeto latino, en el orden de Windows
-    con_texto.sort(key=lambda e: ESCRITURA.get(base(e), LATINO) != LATINO or base(e) == "ja")
+    con_texto.sort(key=lambda e: escritura_del_lector(e) != LATINO)
 
     def puntos(etiqueta):
         q = calidad(lecturas[etiqueta], etiqueta)
